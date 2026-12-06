@@ -1,0 +1,8 @@
+# Daftar sumber untuk demo OFFLINE.
+# Jalankan dulu di folder contoh_web:  python -m http.server 8000
+http://localhost:8000/berita-ai.html
+http://localhost:8000/artikel-ml.html
+http://localhost:8000/resep.html
+http://localhost:8000/robotika.html
+http://localhost:8000/jurnal-sentimen.pdf
+http://localhost:8000/halaman-tidak-ada.html

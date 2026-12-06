@@ -1,0 +1,33 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "NemuTeks (Aplikasi)",
+            "request": "launch",
+            "mainClass": "nemuteks.Main",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "-Dfile.encoding=UTF-8"
+        },
+        {
+            "type": "java",
+            "name": "NemuTeks (Server Komunitas)",
+            "request": "launch",
+            "mainClass": "nemuteks.Main",
+            "args": "--server",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "-Dfile.encoding=UTF-8",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "NemuTeks (Konsol)",
+            "request": "launch",
+            "mainClass": "nemuteks.Main",
+            "args": "--cli",
+            "cwd": "${workspaceFolder}",
+            "vmArgs": "-Dfile.encoding=UTF-8",
+            "console": "integratedTerminal"
+        }
+    ]
+}

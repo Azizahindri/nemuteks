@@ -1,0 +1,81 @@
+====================================================================
+               LAPORAN HASIL AGREGASI & PENCARIAN WEB
+====================================================================
+Kata Kunci Dicari : "Kecerdasan Buatan"
+Waktu Eksekusi    : 1 Desember 2026, 01:44 WITA
+Total Dipindai    : 6 sumber (URL/file)
+Sumber Relevan    : 4 sumber (Ditemukan kecocokan)
+Sumber Gagal      : 1 sumber
+====================================================================
+
+[1] RANKING #1 (Paling Relevan)
+• Judul Halaman : Masa Depan AI di Indonesia - TechNews
+• URL Sumber    : http://localhost:8000/berita-ai.html
+• Jenis         : HTML
+• Frekuensi     : Ditemukan 5 kali
+• Ukuran Teks   : 628 karakter (bersih dari tag HTML)
+• Cuplikan Teks : "Masa Depan Kecerdasan Buatan Perkembangan Kecerdasan
+                  Buatan di sektor pendidikan kini semakin..."
+• Ringkasan Isi : Perkembangan Kecerdasan Buatan di sektor pendidikan
+                  kini semakin pesat dan menarik perhatian banyak kampus
+                  di Indonesia. Kecerdasan Buatan (AI) mulai diadopsi
+                  oleh berbagai perguruan tinggi untuk membantu proses
+                  riset dan analisis data mahasiswa secara otomatis.
+                  Pemerintah juga menyiapkan regulasi...
+--------------------------------------------------------------------
+
+[2] RANKING #2
+• Judul Halaman : Analisis Sentimen Berbasis Kecerdasan Buatan untuk Ulasan Aplikasi
+• URL Sumber    : http://localhost:8000/jurnal-sentimen.pdf
+• Jenis         : PDF (1 halaman)
+• Frekuensi     : Ditemukan 4 kali
+• Ukuran Teks   : 1.083 karakter (hasil ekstraksi teks)
+• Cuplikan Teks : "Analisis Sentimen Berbasis Kecerdasan Buatan untuk
+                  Ulasan Aplikasi Mahasiswa Contoh December 1, 2026 1
+                  Pendahuluan..."
+• Ringkasan Isi : Analisis sentimen merupakan salah satu penerapan
+                  kecerdasan buatan yang paling populer dalam pengolahan
+                  bahasa alami. Pendekatan kecerdasan buatan
+                  memungkinkan proses klasifikasi berlangsung otomatis
+                  dengan akurasi yang tinggi dibandingkan metode manual
+                  yang memakan waktu sangat lama. Model...
+--------------------------------------------------------------------
+
+[3] RANKING #3
+• Judul Halaman : Robotika & AI
+• URL Sumber    : http://localhost:8000/robotika.html
+• Jenis         : HTML
+• Frekuensi     : Ditemukan 1 kali
+• Ukuran Teks   : 79 karakter (bersih dari tag HTML)
+• Cuplikan Teks : "Robot industri kini dilengkapi kecerdasan buatan
+                  untuk mendeteksi cacat produk."
+• Ringkasan Isi : Artikel tentang robotika modern dan peran kecerdasan
+                  buatan dalam otomasi industri manufaktur.
+--------------------------------------------------------------------
+
+[4] RANKING #4
+• Judul Halaman : Mengenal Machine Learning Dasar - EduWeb
+• URL Sumber    : http://localhost:8000/artikel-ml.html
+• Jenis         : HTML
+• Frekuensi     : Ditemukan 1 kali
+• Ukuran Teks   : 334 karakter (bersih dari tag HTML)
+• Cuplikan Teks : "...utama sebelum belajar. Machine learning, sebagai
+                  bagian dari Kecerdasan Buatan, algoritma ini bekerja
+                  dengan mempelajari pola dari data latih..."
+• Ringkasan Isi : Dalam ilmu komputer modern, pemahaman mengenai
+                  struktur data dan logika pemrograman menjadi fondasi
+                  utama sebelum belajar. Machine learning, sebagai
+                  bagian dari Kecerdasan Buatan, algoritma ini bekerja
+                  dengan mempelajari pola dari data latih. Model machine
+                  learning dievaluasi menggunakan data uji...
+--------------------------------------------------------------------
+
+SUMBER TIDAK RELEVAN (kata kunci tidak ditemukan):
+  x http://localhost:8000/resep.html
+
+SUMBER GAGAL DIBACA:
+  ! http://localhost:8000/halaman-tidak-ada.html  (HTTP 404 (halaman tidak ditemukan))
+
+====================================================================
+                   Dibuat otomatis oleh NemuTeks
+====================================================================

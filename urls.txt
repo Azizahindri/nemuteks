@@ -1,0 +1,7 @@
+# Daftar URL yang akan dipindai NemuTeks (satu URL per baris).
+# Baris yang diawali tanda # diabaikan.
+https://id.wikipedia.org/wiki/Kecerdasan_buatan
+https://id.wikipedia.org/wiki/Pemelajaran_mesin
+https://id.wikipedia.org/wiki/Jaringan_saraf_tiruan
+https://id.wikipedia.org/wiki/Nasi_goreng
+https://id.wikipedia.org/wiki/Komodo
