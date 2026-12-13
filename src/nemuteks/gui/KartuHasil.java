@@ -15,10 +15,6 @@ import java.text.NumberFormat;
 import java.util.Collections;
 import java.util.Locale;
 
-/**
- * Kartu untuk satu halaman yang relevan: peringkat, judul, URL,
- * frekuensi, bar relevansi, cuplikan (kata kunci distabilo) dan ringkasan.
- */
 public class KartuHasil extends Ui.PanelBulat {
 
     private static final NumberFormat ANGKA = NumberFormat.getIntegerInstance(new Locale("id", "ID"));
@@ -28,7 +24,6 @@ public class KartuHasil extends Ui.PanelBulat {
         setBorder(new EmptyBorder(20, 22, 22, 26));
         setAlignmentX(LEFT_ALIGNMENT);
 
-        // ---------- Kolom kiri: nomor peringkat ----------
         JPanel kiri = new JPanel();
         kiri.setOpaque(false);
         kiri.setLayout(new BoxLayout(kiri, BoxLayout.Y_AXIS));
@@ -42,7 +37,6 @@ public class KartuHasil extends Ui.PanelBulat {
         kiri.setPreferredSize(new Dimension(52, 60));
         add(kiri, BorderLayout.WEST);
 
-        // ---------- Kolom kanan: isi ----------
         JPanel isi = new JPanel();
         isi.setOpaque(false);
         isi.setLayout(new BoxLayout(isi, BoxLayout.Y_AXIS));
@@ -53,7 +47,6 @@ public class KartuHasil extends Ui.PanelBulat {
         isi.add(labelTautan(h.getUrl()));
         isi.add(jarak(14));
 
-        // Baris info
         JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         info.setOpaque(false);
         info.setAlignmentX(LEFT_ALIGNMENT);
@@ -73,7 +66,6 @@ public class KartuHasil extends Ui.PanelBulat {
         isi.add(new BarRelevansi(frekuensiMaks == 0 ? 0 : (double) h.getFrekuensi() / frekuensiMaks, peringkat == 1));
         isi.add(jarak(18));
 
-        // Cuplikan
         isi.add(overline("Cuplikan"));
         isi.add(jarak(6));
         JTextArea cuplikan = teksBungkus(h.getCuplikan(), Tema.SANS.deriveFont(14f), Tema.TINTA_2);
@@ -81,7 +73,6 @@ public class KartuHasil extends Ui.PanelBulat {
         isi.add(cuplikan);
         isi.add(jarak(16));
 
-        // Ringkasan
         isi.add(overline("Ringkasan isi"));
         isi.add(jarak(6));
         JTextArea ringkasan = teksBungkus(h.getRingkasan(), Tema.SANS.deriveFont(15f), Tema.TINTA);
@@ -94,8 +85,6 @@ public class KartuHasil extends Ui.PanelBulat {
     public Dimension getMaximumSize() {
         return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
     }
-
-    // ------------------------------------------------------------------
 
     static JTextArea teksBungkus(String teks, Font font, Color warna) {
         JTextArea t = new JTextArea(teks);
@@ -112,7 +101,6 @@ public class KartuHasil extends Ui.PanelBulat {
         return t;
     }
 
-    /** Menandai setiap kemunculan kata kunci (kata utuh) dengan warna stabilo. */
     private static void stabilo(JTextArea t, String kunci) {
         if (kunci.trim().isEmpty()) return;
         DefaultHighlighter.DefaultHighlightPainter cat = new DefaultHighlighter.DefaultHighlightPainter(Tema.STABILO);
@@ -134,7 +122,6 @@ public class KartuHasil extends Ui.PanelBulat {
         return c;
     }
 
-    /** URL (dibuka di browser) atau path file (dibuka dengan aplikasi bawaan) yang bisa diklik. */
     static JLabel labelTautan(final String url) {
         final boolean lokal = nemuteks.MesinPemindai.isLokal(url);
         final Font biasa = Tema.MONO.deriveFont(13f);
@@ -156,7 +143,6 @@ public class KartuHasil extends Ui.PanelBulat {
         return l;
     }
 
-    /** Bar tipis yang menunjukkan relevansi relatif terhadap halaman teratas. */
     static class BarRelevansi extends JComponent {
         private final double nilai;
         private final boolean teratas;

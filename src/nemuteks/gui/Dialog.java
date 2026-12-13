@@ -11,16 +11,9 @@ import java.io.*;
 import java.util.Properties;
 import java.util.function.Consumer;
 
-/**
- * Dialog-dialog aplikasi: hubungkan ke server Komunitas dan bagikan hasil.
- */
 public final class Dialog {
 
     private Dialog() { }
-
-    // =====================================================================
-    //  Pengaturan koneksi (disimpan ke nemuteks.properties)
-    // =====================================================================
     public static class Pengaturan {
         private static final File FILE = new File("nemuteks.properties");
         public String nama = System.getProperty("user.name", "pengguna");
@@ -52,14 +45,7 @@ public final class Dialog {
         }
     }
 
-    // =====================================================================
-    //  Dialog: hubungkan ke server
-    // =====================================================================
-
-    /**
-     * Menampilkan dialog koneksi. Jika berhasil tersambung, 'berhasil' dipanggil (di EDT)
-     * dengan objek klien yang sudah aktif.
-     */
+    // menampilkan dialog d EDT, tapi nunggu jaringan di thread terpisah supaya UI nd macet
     public static void hubungkan(JFrame induk, final Pengaturan p, final KlienKomunitas.Pendengar pendengar,
                                  final Consumer<KlienKomunitas> berhasil) {
         final JDialog d = buatDialog(induk, "Hubungkan ke Komunitas");
@@ -142,7 +128,7 @@ public final class Dialog {
         tampilkan(d, isi, ok, 460);
     }
 
-    /** Dialog untuk pengguna yang sudah tersambung: info koneksi dan tombol Putuskan. */
+    // Dialog buat pengguna yang udah tersambung, isinya info koneksi dan tombol Putuskan. 
     public static void infoKoneksi(JFrame induk, KlienKomunitas k, int jumlahOnline, final Runnable putuskan) {
         final JDialog d = buatDialog(induk, "Koneksi Komunitas");
         JPanel isi = isiDialog();
@@ -159,11 +145,7 @@ public final class Dialog {
         tampilkan(d, isi, tutup, 400);
     }
 
-    // =====================================================================
-    //  Dialog: bagikan hasil
-    // =====================================================================
-
-    /** Mengembalikan catatan yang diisi (boleh kosong), atau null bila dibatalkan. */
+    // mengembalikan catatan yang diisi (boleh kosong), atau null kalo dibatalin. 
     public static String bagikan(JFrame induk, String kataKunci, int relevan, int total) {
         final JDialog d = buatDialog(induk, "Bagikan ke Komunitas");
         JPanel isi = isiDialog();
@@ -203,10 +185,7 @@ public final class Dialog {
         return hasil[0];
     }
 
-    // =====================================================================
-    //  Bantuan
-    // =====================================================================
-
+    // helper
     static String pesanKoneksi(IOException ex, String host, int port) {
         if (ex instanceof java.net.ConnectException)
             return "Server tidak ditemukan di " + host + ":" + port + ". Pastikan run-server.bat sudah berjalan.";
@@ -257,7 +236,6 @@ public final class Dialog {
         return b;
     }
 
-    /** Teks keterangan yang membungkus otomatis dengan lebar tetap (supaya ukuran dialog stabil). */
     static JComponent teks(String s) {
         return Ui.label(html(s, 380), Tema.SANS.deriveFont(13.5f), Tema.TINTA_2);
     }

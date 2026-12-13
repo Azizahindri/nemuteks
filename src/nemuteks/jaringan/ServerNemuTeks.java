@@ -7,25 +7,24 @@ import java.util.*;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * SERVER Komunitas NemuTeks.
- *
- * Alur thread:
- *  - Thread main         : ServerSocket.accept() terus-menerus menunggu pengguna baru.
- *  - Thread "Klien-N"    : satu per pengguna, membaca permintaan pengguna tersebut.
- *  - Thread "Pengirim-N" : satu per pengguna, mengambil pesan dari antrean lalu menulisnya ke socket.
- *
- * Data bersama hanya ada di RuangKomunitas (satu objek synchronized).
- */
 public class ServerNemuTeks {
 
-    private static final long BATAS_DIAM_MS = 30 * 60 * 1000;  // putuskan pengguna yang diam 30 menit
-    private static final byte[] BERHENTI = new byte[0];          // penanda untuk menghentikan thread pengirim
+    private static final long BATAS_DIAM_MS = 30 * 60 * 1000;  
+    private static final byte[] BERHENTI = new byte[0];          
 
     private final int port;
     private final RuangKomunitas ruang;
     private final AtomicInteger nomorKlien = new AtomicInteger();
+
+    private static final int MAKS_PENGGUNA_AKTIF = 32;
+    private static final int MAKS_ANTRIAN = 64;
 
     public ServerNemuTeks(int port, File folderData) {
         this.port = port;
@@ -34,20 +33,43 @@ public class ServerNemuTeks {
 
     public void jalankan() throws IOException {
         int dimuat = ruang.muatDariFile();
-        ServerSocket serverSocket = new ServerSocket(port);   // ---- SERVER SOCKET ----
-        cetakSambutan(dimuat);
 
-        while (true) {
-            Socket socket = serverSocket.accept();            // menunggu pengguna baru tersambung
-            int no = nomorKlien.incrementAndGet();
-            Thread t = new Thread(new PenanganKlien(socket, no), "Klien-" + no);
-            t.start();                                         // satu thread untuk satu pengguna
+        AtomicInteger nomorWorker = new AtomicInteger();
+
+        ThreadFactory pembuatThread = tugas ->
+                new Thread(tugas, "Klien-" + nomorWorker.incrementAndGet());
+
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                MAKS_PENGGUNA_AKTIF,
+                MAKS_PENGGUNA_AKTIF,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<Runnable>(MAKS_ANTRIAN),
+                pembuatThread,
+                new ThreadPoolExecutor.AbortPolicy()
+        );
+
+        try (ServerSocket serverSocket = new ServerSocket(port)) {
+            cetakSambutan(dimuat);
+
+            while (true) {
+                Socket socket = serverSocket.accept();
+                socket.setSoTimeout(30000);
+
+                int nomor = nomorKlien.incrementAndGet();
+
+                try {
+                    pool.execute(new PenanganKlien(socket, nomor));
+                } catch (RejectedExecutionException e) {
+                    log("Server penuh, koneksi baru ditolak.");
+                    socket.close();
+                }
+            }
+        } finally {
+            pool.shutdownNow();
         }
     }
-
-    // ------------------------------------------------------------------
-
-    /** Melayani satu pengguna dari tersambung sampai keluar. */
+    
     private class PenanganKlien implements Runnable {
         private final Socket socket;
         private final int no;
@@ -68,7 +90,6 @@ public class ServerNemuTeks {
                 final DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
                 final DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
 
-                // Thread pengirim: satu-satunya yang menulis ke socket pengguna ini
                 pengirim = new Thread(() -> {
                     try {
                         while (true) {
@@ -76,24 +97,20 @@ public class ServerNemuTeks {
                             if (frame == BERHENTI) break;
                             Protokol.kirimFrame(out, frame);
                         }
-                    } catch (Exception ignored) {
-                        // koneksi putus: thread penerima akan ikut berhenti
-                    }
+                    } catch (Exception ignored) {}
                 }, "Pengirim-" + no);
                 pengirim.setDaemon(true);
                 pengirim.start();
 
-                // ---- Pesan pertama wajib HALO ----
                 DataInputStream halo = Protokol.buka(Protokol.bacaFrame(in));
                 if (halo.readByte() != Protokol.HALO || !Protokol.VERSI.equals(Protokol.bacaTeks(halo))) {
                     antrean.offer(Protokol.frameTeks(Protokol.GALAT, "Versi aplikasi tidak cocok dengan server"));
                     return;
                 }
                 String namaDiminta = Protokol.bacaTeks(halo);
-                sesi = ruang.masuk(no, namaDiminta, antrean);   // sekaligus mengirim SAMBUT, DAFTAR, ONLINE
+                sesi = ruang.masuk(no, namaDiminta, antrean);   
                 log(sesi.nama + " tersambung dari " + alamat + "  (online: " + ruang.jumlahOnline() + ")");
 
-                // ---- Melayani permintaan sampai pengguna keluar ----
                 while (true) {
                     DataInputStream d = Protokol.buka(Protokol.bacaFrame(in));
                     byte tipe = d.readByte();
@@ -136,7 +153,7 @@ public class ServerNemuTeks {
                     }
                 }
             } catch (EOFException | SocketException e) {
-                // pengguna menutup aplikasi atau koneksi putus
+                
             } catch (SocketTimeoutException e) {
                 log("klien #" + no + " diputus karena tidak aktif");
             } catch (Exception e) {
@@ -161,17 +178,16 @@ public class ServerNemuTeks {
         }
     }
 
-    // ------------------------------------------------------------------
-
     private static final SimpleDateFormat JAM = new SimpleDateFormat("HH:mm:ss");
 
     static void log(String pesan) {
         String jam;
-        synchronized (JAM) { jam = JAM.format(new Date()); }   // SimpleDateFormat tidak thread-safe
+        synchronized (JAM) { jam = JAM.format(new Date()); }   
         System.out.println(jam + "  " + pesan);
     }
 
     private void cetakSambutan(int dimuat) {
+        System.out.println("  Pengguna aktif  : maks. " + MAKS_PENGGUNA_AKTIF);
         System.out.println("==========================================================");
         System.out.println("  NemuTeks - Server Komunitas");
         System.out.println("==========================================================");
@@ -182,9 +198,9 @@ public class ServerNemuTeks {
         System.out.println("     localhost:" + port + "   (dari laptop ini sendiri)");
         System.out.println("  Tekan Ctrl+C untuk mematikan server.");
         System.out.println("==========================================================");
+
     }
 
-    /** Alamat IPv4 laptop ini di jaringan (Wi-Fi/LAN), supaya pengguna lain tahu harus menyambung ke mana. */
     static List<String> alamatLokal() {
         List<String> hasil = new ArrayList<String>();
         try {

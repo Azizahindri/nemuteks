@@ -1,8 +1,4 @@
 package nemuteks;
-
-/**
- * Model data: menyimpan hasil pemindaian satu URL.
- */
 public class HasilScrape {
 
     private final String url;

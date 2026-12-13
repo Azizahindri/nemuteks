@@ -12,11 +12,6 @@ import java.util.*;
 import javax.swing.Timer;
 import java.util.List;
 
-/**
- * Tab "Aktivitas thread": menampilkan status setiap URL secara langsung
- * (menunggu, sedang dipindai oleh thread berapa, selesai, gagal)
- * dan log bergaya terminal dengan warna berbeda untuk tiap thread.
- */
 public class PanelAktivitas extends JPanel {
 
     private static final Color[] WARNA_THREAD = {
@@ -37,7 +32,6 @@ public class PanelAktivitas extends JPanel {
         super(new BorderLayout(0, 16));
         setOpaque(false);
 
-        // ---------- Status per URL ----------
         JPanel atas = new JPanel(new BorderLayout(0, 10));
         atas.setOpaque(false);
         atas.add(Ui.overline("Status per sumber", Tema.REDUP), BorderLayout.NORTH);
@@ -59,7 +53,6 @@ public class PanelAktivitas extends JPanel {
         atas.add(kartuBaris, BorderLayout.CENTER);
         add(atas, BorderLayout.NORTH);
 
-        // ---------- Log terminal ----------
         JPanel bawah = new JPanel(new BorderLayout(0, 10));
         bawah.setOpaque(false);
         bawah.add(Ui.overline("Log thread", Tema.REDUP), BorderLayout.NORTH);
@@ -90,10 +83,6 @@ public class PanelAktivitas extends JPanel {
             for (Baris b : baris.values()) if (b.status == Status.JALAN) b.repaint();
         });
     }
-
-    // ------------------------------------------------------------------
-    //  API dipanggil dari NemuTeksApp (selalu di Event Dispatch Thread)
-    // ------------------------------------------------------------------
 
     public void mulaiBaru(List<String> urls) {
         daftarBaris.removeAll();
@@ -160,7 +149,6 @@ public class PanelAktivitas extends JPanel {
 
     private int jumlahBaris = 1;
 
-    /** Tinggi daftar status = sebanyak baris yang ada, tapi maksimal separuh tinggi panel. */
     private void aturTinggiBaris(int n) {
         jumlahBaris = n;
         int butuh = n * TINGGI_BARIS;
@@ -195,11 +183,8 @@ public class PanelAktivitas extends JPanel {
         return s.length() <= maks ? s : s.substring(0, maks - 1) + "…";
     }
 
-    // ------------------------------------------------------------------
-
     private enum Status { MENUNGGU, JALAN, RELEVAN, KOSONG, GAGAL }
 
-    /** Satu baris status URL. */
     private class Baris extends JPanel {
         Status status = Status.MENUNGGU;
         private final boolean terakhir;

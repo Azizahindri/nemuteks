@@ -5,9 +5,6 @@ import nemuteks.HasilScrape;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Satu hasil pindai yang dibagikan seorang pengguna ke Komunitas.
- */
 public class EntriKomunitas {
 
     public int id;                     // diberikan server
@@ -19,7 +16,7 @@ public class EntriKomunitas {
     public long durasiMs;
     public int jumlahThread;
     public List<HasilScrape> semua = new ArrayList<HasilScrape>();
-    public String laporan = "";        // isi file laporan .txt
+    public String laporan = "";        
 
     public int jumlahRelevan() {
         int n = 0;
@@ -27,7 +24,6 @@ public class EntriKomunitas {
         return n;
     }
 
-    /** Ringkasan entri untuk daftar di halaman Komunitas (tanpa isi lengkap). */
     public Ringkas ringkas() {
         Ringkas r = new Ringkas();
         r.id = id;

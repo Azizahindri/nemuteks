@@ -9,10 +9,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Notifikasi kecil (toast) di pojok kanan bawah jendela, hilang sendiri setelah beberapa detik.
- * Dipakai untuk kabar dari server, mis. "andi membagikan ...".
- */
 public class Notifikasi {
 
     public enum Jenis { INFO, SUKSES, GALAT }
@@ -27,7 +23,6 @@ public class Notifikasi {
         });
     }
 
-    /** Menampilkan notifikasi. aksi boleh null; jika ada, muncul tombol teks (mis. "Lihat"). */
     public void tampilkan(Jenis jenis, String judul, String isi, String teksAksi, Runnable aksi) {
         final Kotak k = new Kotak(jenis, judul, isi, teksAksi, aksi);
         JLayeredPane lapisan = jendela.getLayeredPane();
@@ -101,7 +96,7 @@ public class Notifikasi {
         @Override protected void paintComponent(Graphics g) {
             Graphics2D g2 = Tema.halus(g);
             int w = getWidth(), h = getHeight();
-            for (int i = 6; i >= 1; i--) {                       // bayangan lembut
+            for (int i = 6; i >= 1; i--) {                       
                 g2.setColor(new Color(16, 24, 40, 5));
                 g2.fill(new RoundRectangle2D.Float(-i + 2, -i + 4, w + 2 * i - 4, h + 2 * i - 4, 14 + i, 14 + i));
             }

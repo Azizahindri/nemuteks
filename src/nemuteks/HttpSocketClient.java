@@ -10,20 +10,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLSocketFactory;
 
-/**
- * Klien HTTP sederhana yang dibangun langsung di atas java.net.Socket.
- *
- * Alur:
- *  1. Buka Socket ke host:port (port 443 dibungkus SSL untuk HTTPS).
- *  2. Kirim request "GET ... HTTP/1.1" lewat OutputStream (BufferedWriter).
- *  3. Baca baris header dari InputStream (BufferedInputStream).
- *  4. Baca body sebagai BYTE (bukan teks), karena bisa berupa HTML maupun PDF.
- *  5. Ikuti redirect (301/302/... dan meta refresh) maksimal 6 kali.
- */
 public class HttpSocketClient {
 
-    private static final int TIMEOUT_SAMBUNG_MS = 15000;  // batas waktu membuka koneksi
-    private static final int TIMEOUT_BACA_MS = 45000;     // batas server diam tanpa mengirim data
+    private static final int TIMEOUT_SAMBUNG_MS = 15000; 
+    private static final int TIMEOUT_BACA_MS = 45000;     
     private static final int MAKS_REDIRECT = 6;
     private static final int MAKS_UKURAN = 40 * 1024 * 1024; // 40 MB
 
@@ -31,7 +21,6 @@ public class HttpSocketClient {
             "<meta[^>]+http-equiv\\s*=\\s*[\"']?refresh[\"']?[^>]*content\\s*=\\s*[\"'][^\"']*url\\s*=\\s*([^\"'>]+)",
             Pattern.CASE_INSENSITIVE);
 
-    /** Hasil unduhan: isi mentah + tipe kontennya. */
     public static class Unduhan {
         public final byte[] data;
         public final String contentType;
@@ -49,12 +38,11 @@ public class HttpSocketClient {
         for (int i = 0; i <= MAKS_REDIRECT; i++) {
             Respons r = kirimGet(url);
             if (r.status >= 300 && r.status < 400 && r.header.containsKey("location")) {
-                url = new URL(url, r.header.get("location").trim()); // redirect (bisa relatif)
+                url = new URL(url, r.header.get("location").trim()); 
                 continue;
             }
             if (r.status >= 400) throw new Exception("HTTP " + r.status);
 
-            // Halaman perantara yang mengalihkan lewat <meta http-equiv="refresh">
             String ct = r.header.get("content-type");
             if (r.body.length < 20000 && (ct == null || ct.contains("html"))) {
                 Matcher m = META_REFRESH.matcher(new String(r.body, "ISO-8859-1"));
@@ -80,7 +68,7 @@ public class HttpSocketClient {
         int port = url.getPort() != -1 ? url.getPort() : (https ? 443 : 80);
         String path = url.getFile().isEmpty() ? "/" : url.getFile();
 
-        // ---------- 1. Membuka SOCKET ----------
+        // buka socket
         Socket socket = new Socket();
         socket.connect(new InetSocketAddress(host, port), TIMEOUT_SAMBUNG_MS);
         socket.setSoTimeout(TIMEOUT_BACA_MS);
@@ -90,7 +78,7 @@ public class HttpSocketClient {
         }
 
         try {
-            // ---------- 2. Mengirim request lewat OUTPUT STREAM ----------
+            // kirim req lewat output stream
             BufferedWriter out = new BufferedWriter(
                     new OutputStreamWriter(socket.getOutputStream(), "ISO-8859-1"));
             out.write("GET " + path + " HTTP/1.1\r\n");
@@ -102,7 +90,7 @@ public class HttpSocketClient {
             out.write("\r\n");
             out.flush();
 
-            // ---------- 3. Membaca header dari INPUT STREAM ----------
+            // baca header input stream
             BufferedInputStream in = new BufferedInputStream(socket.getInputStream(), 8192);
             Respons r = new Respons();
             String barisStatus = bacaBaris(in);             // contoh: "HTTP/1.1 200 OK"
@@ -118,9 +106,9 @@ public class HttpSocketClient {
                                  baris.substring(titikDua + 1).trim());
                 }
             }
-            if (r.status >= 300 && r.status < 400) return r; // body redirect tidak perlu dibaca
+            if (r.status >= 300 && r.status < 400) return r; 
 
-            // ---------- 4. Membaca body sebagai byte (buffered) ----------
+            // baca body input stream
             if ("chunked".equalsIgnoreCase(r.header.get("transfer-encoding"))) {
                 r.body = decodeChunked(in);
             } else {
@@ -132,7 +120,6 @@ public class HttpSocketClient {
         }
     }
 
-    /** Membaca seluruh sisa stream ke array byte memakai buffer 8 KB. */
     static byte[] bacaSemua(InputStream in) throws IOException {
         ByteArrayOutputStream hasil = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
@@ -144,7 +131,6 @@ public class HttpSocketClient {
         return hasil.toByteArray();
     }
 
-    /** Membaca satu baris header (diakhiri \r\n) dari stream mentah. */
     private static String bacaBaris(InputStream in) throws IOException {
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         int b;
@@ -156,7 +142,6 @@ public class HttpSocketClient {
         return buf.toString("ISO-8859-1");
     }
 
-    /** Menyusun ulang body yang dikirim dengan "Transfer-Encoding: chunked". */
     private static byte[] decodeChunked(InputStream in) throws IOException {
         ByteArrayOutputStream hasil = new ByteArrayOutputStream();
         while (true) {
@@ -176,7 +161,7 @@ public class HttpSocketClient {
             }
             hasil.write(potongan);
             if (hasil.size() > MAKS_UKURAN) throw new IOException("Ukuran file melebihi 40 MB");
-            bacaBaris(in); // CRLF setelah tiap potongan
+            bacaBaris(in); 
         }
         return hasil.toByteArray();
     }

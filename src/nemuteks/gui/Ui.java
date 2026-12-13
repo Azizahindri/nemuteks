@@ -9,17 +9,10 @@ import java.awt.geom.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Kumpulan komponen Swing kustom yang digambar sendiri (custom painting)
- * agar tampilan tidak terlihat seperti Swing bawaan.
- */
 public final class Ui {
 
     private Ui() { }
 
-    // =====================================================================
-    //  IKON VEKTOR (digambar dengan Graphics2D, tanpa file gambar)
-    // =====================================================================
     public interface Ikon {
         void gambar(Graphics2D g, float x, float y, float s, Color c);
     }
@@ -118,9 +111,6 @@ public final class Ui {
         return img;
     }
 
-    // =====================================================================
-    //  LABEL
-    // =====================================================================
     public static JLabel label(String teks, Font font, Color warna) {
         JLabel l = new JLabel(teks);
         l.setFont(font);
@@ -128,15 +118,11 @@ public final class Ui {
         return l;
     }
 
-    /** Label kecil untuk judul bagian/kolom, mis. "Kata kunci". */
     public static JLabel overline(String teks, Color warna) {
         String t = teks.isEmpty() ? teks : Character.toUpperCase(teks.charAt(0)) + teks.substring(1);
         return label(t, Tema.SANS_MEDIUM.deriveFont(13f), warna);
     }
 
-    // =====================================================================
-    //  PANEL BERSUDUT BULAT
-    // =====================================================================
     public static class PanelBulat extends JPanel {
         protected Color latar, tepi;
         protected int radius;
@@ -171,10 +157,6 @@ public final class Ui {
         }
     }
 
-    /**
-     * Bingkai input: membungkus field/area teks, garis tepinya berubah warna
-     * saat komponen di dalamnya mendapat fokus.
-     */
     public static class Bingkai extends PanelBulat {
         private final Color tepiNormal, tepiFokus;
 
@@ -186,7 +168,6 @@ public final class Ui {
             add(isi, BorderLayout.CENTER);
         }
 
-        /** Daftarkan komponen yang fokusnya memengaruhi warna tepi. */
         public Bingkai pantau(Component c) {
             c.addFocusListener(new FocusAdapter() {
                 public void focusGained(FocusEvent e) { setWarna(latar, tepiFokus); }
@@ -196,9 +177,6 @@ public final class Ui {
         }
     }
 
-    // =====================================================================
-    //  FIELD & AREA TEKS DENGAN PLACEHOLDER
-    // =====================================================================
     public static class FieldTeks extends JTextField {
         private final String placeholder;
         private final Color warnaPlaceholder;
@@ -263,15 +241,12 @@ public final class Ui {
         }
     }
 
-    // =====================================================================
-    //  TOMBOL
-    // =====================================================================
     public enum Gaya { PRIMER, SEKUNDER, GELAP_GARIS, TERANG_GARIS, TERANG_TEKS }
 
     public static class Tombol extends JButton {
         private final Gaya gaya;
         private Ikon ikon;
-        private String petunjuk;     // teks kecil di sisi kanan, mis. "Ctrl + Enter"
+        private String petunjuk;     
         private boolean ikonDiKanan;
 
         public Tombol(String teks, Gaya gaya) {
@@ -290,7 +265,6 @@ public final class Ui {
         public Tombol ikon(Ikon i, boolean diKanan) { this.ikon = i; this.ikonDiKanan = diKanan; return this; }
         public Tombol petunjuk(String p)            { this.petunjuk = p; return this; }
 
-        /** Ukuran maksimum/minimum mengikuti ukuran yang kita hitung sendiri, kecuali diatur manual. */
         @Override
         public Dimension getMaximumSize() {
             return isMaximumSizeSet() ? super.getMaximumSize() : getPreferredSize();
@@ -328,13 +302,13 @@ public final class Ui {
                     latar = !aktif ? Tema.GARIS_HALUS : tekan ? new Color(0xD3DEEE) : hover ? new Color(0xDCE6F3) : Tema.AKSEN_MUDA;
                     teks = aktif ? Tema.AKSEN : Tema.REDUP;
                     break;
-                case GELAP_GARIS:   // dipakai di kartu formulir (latar putih)
+                case GELAP_GARIS:   
                 case TERANG_GARIS:
                     latar = !aktif ? Tema.KERTAS : tekan ? Tema.GARIS_HALUS : hover ? new Color(0xF3F5F8) : Tema.KARTU;
                     tepi = hover && aktif ? new Color(0xC4CAD3) : Tema.SAMPING_GARIS;
                     teks = aktif ? Tema.TINTA : Tema.PLACEHOLDER;
                     break;
-                default: // TERANG_TEKS
+                default: 
                     teks = !aktif ? Tema.REDUP : hover ? Tema.AKSEN_HOVER : Tema.AKSEN;
             }
 
@@ -375,9 +349,6 @@ public final class Ui {
         }
     }
 
-    // =====================================================================
-    //  SCROLLBAR TIPIS
-    // =====================================================================
     public static void scrollTipis(JScrollPane sp, final Color jempol) {
         sp.setBorder(BorderFactory.createEmptyBorder());
         sp.setViewportBorder(null);
@@ -411,9 +382,6 @@ public final class Ui {
         return b;
     }
 
-    // =====================================================================
-    //  PROGRESS BAR TIPIS (dengan animasi halus)
-    // =====================================================================
     public static class ProgresTipis extends JComponent {
         private double nilai = 0, target = 0;
         private Color warna = Tema.AKSEN;
@@ -447,9 +415,6 @@ public final class Ui {
         }
     }
 
-    // =====================================================================
-    //  CHIP (label kecil berlatar)
-    // =====================================================================
     public static class Chip extends JLabel {
         private Color latar;
 
@@ -479,9 +444,6 @@ public final class Ui {
         }
     }
 
-    // =====================================================================
-    //  TAB DENGAN GARIS BAWAH
-    // =====================================================================
     public static class TabGaris extends JPanel {
         public interface Pendengar { void dipilih(int indeks); }
 
@@ -588,7 +550,6 @@ public final class Ui {
         }
     }
 
-    /** Membungkus komponen agar tingginya tidak melar di BoxLayout. */
     public static JComponent tetapTinggi(final JComponent c) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         return c;

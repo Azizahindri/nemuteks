@@ -10,10 +10,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Menyusun daftar kartu hasil (sumber relevan + sumber yang tidak lolos).
- * Dipakai bersama oleh halaman Pindai dan halaman detail Komunitas.
- */
 public final class TampilanHasil {
 
     private TampilanHasil() { }

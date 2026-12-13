@@ -12,28 +12,19 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.util.PDFTextStripper;
 import org.apache.pdfbox.util.TextPosition;
-
-/**
- * Mengubah isi mentah (byte) menjadi teks yang bisa dicari.
- * Mendukung tiga jenis: HTML (halaman web), PDF (jurnal/dokumen), dan TXT.
- *
- * Bagian PDF memakai library Apache PDFBox (folder lib/), karena format PDF
- * menyimpan teks dalam stream terkompresi yang rumit untuk dibaca manual.
- */
 public class PembacaDokumen {
 
     private static final int MAKS_HALAMAN_PDF = 300;
     private static final Pattern META_CHARSET = Pattern.compile("<meta[^>]+charset\\s*=\\s*[\"']?([\\w-]+)",
             Pattern.CASE_INSENSITIVE);
 
-    /** Hasil pembacaan satu dokumen. */
     public static class Dokumen {
         public String jenis = "HTML";     // HTML, PDF, TXT
         public String judul = "";
         public String meta = "";
         public String teks = "";
         public int halaman = 0;           // khusus PDF
-        public String linkPdf = null;     // khusus HTML: link PDF asli jika halaman ini hanya penampil
+        public String linkPdf = null;     // khusus HTML
     }
 
     private static final Pattern CITATION_PDF = Pattern.compile(
@@ -46,19 +37,17 @@ public class PembacaDokumen {
             "href\\s*=\\s*[\"']([^\"']*/article/download/[^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
     private static final Pattern PARAM_FILE = Pattern.compile("[?&]file=([^&#]+)");
 
-    /** Link penampil OJS (.../article/view/ID/GALLEY) diubah ke link unduhan PDF-nya. */
     public static String keLinkUnduhan(String url) {
         return url.replaceFirst("(/article/)view(/\\d+/\\d+)(?=$|[?#/])", "$1download$2");
     }
 
-    /** Mencari link PDF asli di halaman jurnal/penampil PDF. */
     static String cariLinkPdf(String html) {
         Matcher m = CITATION_PDF.matcher(html);
         if (m.find()) return m.group(1) != null ? m.group(1) : m.group(2);
         m = IFRAME_PDF.matcher(html);
         if (m.find()) {
             String src = m.group(1).replace("&amp;", "&");
-            Matcher f = PARAM_FILE.matcher(src);          // penampil pdf.js: viewer.html?file=...
+            Matcher f = PARAM_FILE.matcher(src);         
             if (f.find()) {
                 try { return java.net.URLDecoder.decode(f.group(1), "UTF-8"); } catch (Exception ignored) { }
             }
@@ -69,11 +58,6 @@ public class PembacaDokumen {
         return null;
     }
 
-    /**
-     * @param data         isi mentah
-     * @param contentType  dari header HTTP (boleh kosong untuk file lokal)
-     * @param namaSumber   URL atau path file, untuk menebak jenis dan judul cadangan
-     */
     public static Dokumen baca(byte[] data, String contentType, String namaSumber) throws Exception {
         String ct = contentType == null ? "" : contentType.toLowerCase();
         String nama = namaSumber.toLowerCase();
@@ -91,10 +75,8 @@ public class PembacaDokumen {
         return bacaHtml(data, ct);
     }
 
-    // ------------------------------------------------------------------ PDF
-
     private static boolean isPdf(byte[] d) {
-        int batas = Math.min(d.length - 4, 1024);   // "%PDF" bisa didahului beberapa byte sampah
+        int batas = Math.min(d.length - 4, 1024);   
         for (int i = 0; i < batas; i++) {
             if (d[i] == '%' && d[i + 1] == 'P' && d[i + 2] == 'D' && d[i + 3] == 'F') return true;
         }
@@ -104,8 +86,6 @@ public class PembacaDokumen {
     private static Dokumen bacaPdf(byte[] data, String namaSumber) throws Exception {
         PDDocument pdf = null;
         try {
-            // Parser non-sekuensial lebih tahan terhadap PDF yang strukturnya kurang rapi.
-            // Password kosong "" membuka PDF yang hanya diproteksi dari pengeditan.
             try {
                 pdf = PDDocument.loadNonSeq(new ByteArrayInputStream(data), null, "");
             } catch (Exception e) {
@@ -133,7 +113,6 @@ public class PembacaDokumen {
                 String dariFont = judulDariUkuranFont(pdf);
                 d.judul = dariFont != null ? dariFont : judulDariIsi(mentah, namaSumber);
             }
-            // Jika judul menempel di awal paragraf pertama, pisahkan ke barisnya sendiri
             String judulBersih = d.judul.replace("\u2026", "");
             if (d.teks.startsWith(judulBersih + " ")) {
                 d.teks = judulBersih + "\n" + d.teks.substring(judulBersih.length() + 1);
@@ -145,17 +124,10 @@ public class PembacaDokumen {
         }
     }
 
-    /**
-     * Teks PDF dipotong per baris tampilan, bukan per kalimat. Baris-baris disusun
-     * kembali menjadi paragraf: kata yang terpotong tanda hubung disambung, dan
-     * baris pendek (judul, nama penulis, heading) dibiarkan berdiri sendiri
-     * supaya tidak tercampur ke kalimat isi.
-     */
     static String rapikanTeksPdf(String s) {
         s = s.replace("\r", "").replace('\u00A0', ' ');
         s = s.replaceAll("(\\p{L})-\\n(\\p{Ll})", "$1$2");      // "kecer-\ndasan" -> "kecerdasan"
 
-        // Panjang baris "normal" = median panjang semua baris
         List<Integer> panjang = new ArrayList<Integer>();
         for (String b : s.split("\n")) {
             int n = b.trim().length();
@@ -189,10 +161,6 @@ public class PembacaDokumen {
         return hasil.toString().trim();
     }
 
-    /**
-     * Judul jurnal biasanya ditulis dengan huruf paling besar di halaman pertama.
-     * Stripper khusus ini mencatat ukuran font setiap potongan teks.
-     */
     private static String judulDariUkuranFont(PDDocument pdf) {
         try {
             final List<String> teks = new ArrayList<String>();
@@ -223,7 +191,7 @@ public class PembacaDokumen {
             Float[] urut = semua.toArray(new Float[0]);
             Arrays.sort(urut);
             float umum = urut[urut.length / 2];
-            if (terbesar < umum * 1.15f) return null;      // tidak ada teks yang menonjol
+            if (terbesar < umum * 1.15f) return null;      
 
             StringBuilder judul = new StringBuilder();
             boolean mulai = false;
@@ -254,7 +222,7 @@ public class PembacaDokumen {
                 && !k.endsWith(".pdf") && !k.equals("untitled");
     }
 
-    /** Judul cadangan: baris awal yang wajar, atau nama file. */
+    // nanganin judul cadangan: baris awal yang wajar, atau nama file
     private static String judulDariIsi(String teks, String namaSumber) {
         String[] baris = teks.split("\n");
         for (int i = 0; i < Math.min(baris.length, 15); i++) {
@@ -266,8 +234,6 @@ public class PembacaDokumen {
         return namaFile(namaSumber);
     }
 
-    // ------------------------------------------------------------------ TXT
-
     private static Dokumen bacaTeks(byte[] data, String namaSumber) throws IOException {
         Dokumen d = new Dokumen();
         d.jenis = "TXT";
@@ -275,8 +241,6 @@ public class PembacaDokumen {
         d.judul = namaFile(namaSumber);
         return d;
     }
-
-    // ------------------------------------------------------------------ HTML
 
     private static Dokumen bacaHtml(byte[] data, String contentType) throws Exception {
         String html = bacaBaris(data, deteksiCharset(contentType, data));
@@ -296,7 +260,6 @@ public class PembacaDokumen {
         return d;
     }
 
-    /** Membaca byte menjadi teks baris demi baris dengan BufferedReader (buffered stream). */
     private static String bacaBaris(byte[] data, Charset cs) throws IOException {
         StringBuilder sb = new StringBuilder(data.length);
         try (BufferedReader r = new BufferedReader(

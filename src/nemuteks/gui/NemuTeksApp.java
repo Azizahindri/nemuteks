@@ -5,6 +5,7 @@ import nemuteks.Main;
 import nemuteks.MesinPemindai;
 import nemuteks.PemindaiListener;
 import nemuteks.jaringan.EntriKomunitas;
+import nemuteks.ReportWriter;
 import nemuteks.jaringan.KlienKomunitas;
 
 import javax.swing.*;
@@ -24,19 +25,6 @@ import java.util.*;
 import javax.swing.Timer;
 import java.util.List;
 
-/**
- * NemuTeks versi GUI (Java Swing).
- *
- * Alur thread:
- *  - Event Dispatch Thread (EDT)  : semua urusan tampilan.
- *  - Thread "Koordinator"         : menjalankan MesinPemindai dan wait() di PenampungHasil.
- *  - Thread-1 .. Thread-N (pool)   : memindai URL lewat Socket, lalu setor() + notifyAll().
- *  - Thread "Penerima" & "Pengirim": koneksi ke Server Komunitas (lihat KlienKomunitas).
- * Listener hanya memakai SwingUtilities.invokeLater (tidak menunggu, tidak memegang lock lain),
- * jadi tetap hanya ada satu lock di program -> bebas deadlock.
- *
- * Tampilan: navbar atas dengan tiga halaman (Pindai, Komunitas, Riwayat).
- */
 public class NemuTeksApp extends JFrame {
 
     private static final String[] CONTOH_URL = {
@@ -47,14 +35,12 @@ public class NemuTeksApp extends JFrame {
             "https://id.wikipedia.org/wiki/Komodo"
     };
 
-    // ---------- Panel samping ----------
     private Ui.FieldTeks fieldKunci;
     private Ui.AreaTeks areaUrl;
     private JLabel lblJumlahUrl, lblGalat, lblThread;
     private Ui.Tombol tombolPindai, tombolMuat, tombolContoh, tombolKurang, tombolTambah, tombolFile;
     private int jumlahThread = 5;
 
-    // ---------- Area utama ----------
     private JLabel lblJudul, lblSub, lblStatus, lblPersen;
     private Ui.ProgresTipis progres;
     private Ui.TabGaris tab;
@@ -67,7 +53,6 @@ public class NemuTeksApp extends JFrame {
     private Ui.Tombol tombolBukaLaporan, tombolSalin, tombolFolder, tombolBukaFile;
     private final Statistik[] statistik = new Statistik[4];
 
-    // ---------- Komunitas & navigasi ----------
     private final Dialog.Pengaturan pengaturan = Dialog.Pengaturan.muat();
     private KlienKomunitas klien;
     private Notifikasi notifikasi;
@@ -81,6 +66,7 @@ public class NemuTeksApp extends JFrame {
     private int jumlahOnline = 0, belumDilihat = 0;
 
     private MesinPemindai.Hasil hasilTerakhir;
+    private JComboBox<ReportWriter.Format> pilihanFormat;
     private int nRelevan, nKosong, nGagal;
 
     public NemuTeksApp() {
@@ -111,11 +97,10 @@ public class NemuTeksApp extends JFrame {
 
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent e) {
-                if (klien != null) klien.close();   // pamit ke server sebelum keluar
+                if (klien != null) klien.close();   
             }
         });
 
-        // Ctrl + Enter = mulai pindai
         getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
                 .put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, KeyEvent.CTRL_DOWN_MASK), "pindai");
         getRootPane().getActionMap().put("pindai", new AbstractAction() {
@@ -128,15 +113,11 @@ public class NemuTeksApp extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    // =====================================================================
-    //  PANEL SAMPING (input)
-    // =====================================================================
     private JComponent buatPanelSamping() {
         Ui.PanelBulat samping = new Ui.PanelBulat(new BorderLayout(0, 0), Tema.KARTU, Tema.GARIS, 12);
         samping.setPreferredSize(new Dimension(350, 100));
         samping.setBorder(new EmptyBorder(22, 22, 20, 22));
 
-        // ----- Atas: merek + kata kunci -----
         JPanel atas = new JPanel();
         atas.setOpaque(false);
         atas.setLayout(new BoxLayout(atas, BoxLayout.Y_AXIS));
@@ -166,7 +147,6 @@ public class NemuTeksApp extends JFrame {
         atas.add(Box.createVerticalStrut(8));
         samping.add(atas, BorderLayout.NORTH);
 
-        // ----- Tengah: area URL (ikut melar) -----
         areaUrl = new Ui.AreaTeks("https://contoh.com/artikel\nC:\\Dokumen\\jurnal.pdf\n\nSatu URL atau file per baris.\nFile PDF juga bisa diseret ke sini.",
                 Tema.SAMPING_TEKS, Tema.PLACEHOLDER);
         areaUrl.setFont(Tema.MONO.deriveFont(13.5f));
@@ -185,7 +165,6 @@ public class NemuTeksApp extends JFrame {
                 new Insets(12, 14, 12, 6)).pantau(areaUrl);
         samping.add(bUrl, BorderLayout.CENTER);
 
-        // ----- Bawah: tombol-tombol -----
         JPanel bawah = new JPanel();
         bawah.setOpaque(false);
         bawah.setLayout(new BoxLayout(bawah, BoxLayout.Y_AXIS));
@@ -211,7 +190,6 @@ public class NemuTeksApp extends JFrame {
         bawah.add(kiri(barisTombol));
         bawah.add(Box.createVerticalStrut(18));
 
-        // Pengatur jumlah thread
         JPanel barisThread = new JPanel(new BorderLayout());
         barisThread.setOpaque(false);
         JPanel teksThread = new JPanel();
@@ -245,6 +223,31 @@ public class NemuTeksApp extends JFrame {
         bawah.add(kiri(barisThread));
         bawah.add(Box.createVerticalStrut(20));
 
+        JPanel barisFormat = new JPanel(new BorderLayout(10, 0));
+        barisFormat.setOpaque(false);
+
+        barisFormat.add(
+                Ui.label("Format laporan",
+                        Tema.SANS_MEDIUM.deriveFont(13f),
+                        Tema.TINTA_2),
+                BorderLayout.WEST
+        );
+
+        pilihanFormat = new JComboBox<ReportWriter.Format>(
+                ReportWriter.Format.values()
+        );
+
+        pilihanFormat.setSelectedItem(ReportWriter.Format.PDF);
+        pilihanFormat.setFont(Tema.SANS.deriveFont(13f));
+        pilihanFormat.setPreferredSize(new Dimension(130, 32));
+
+        barisFormat.add(pilihanFormat, BorderLayout.EAST);
+        barisFormat.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 34)
+        );
+
+        bawah.add(kiri(barisFormat));
+        bawah.add(Box.createVerticalStrut(14));
         lblGalat = Ui.label(" ", Tema.SANS.deriveFont(13f), Tema.MERAH);
         bawah.add(kiri(lblGalat));
         bawah.add(Box.createVerticalStrut(8));
@@ -257,9 +260,6 @@ public class NemuTeksApp extends JFrame {
         return samping;
     }
 
-    // =====================================================================
-    //  AREA UTAMA (hasil)
-    // =====================================================================
     private JComponent buatAreaUtama() {
         JPanel utama = new JPanel(new BorderLayout());
         utama.setOpaque(false);
@@ -269,7 +269,6 @@ public class NemuTeksApp extends JFrame {
         atas.setOpaque(false);
         atas.setLayout(new BoxLayout(atas, BoxLayout.Y_AXIS));
 
-        // ----- Judul -----
         JPanel kepala = new JPanel(new BorderLayout());
         kepala.setOpaque(false);
         JPanel teksKepala = new JPanel();
@@ -300,7 +299,6 @@ public class NemuTeksApp extends JFrame {
         atas.add(kiri(kepala));
         atas.add(Box.createVerticalStrut(18));
 
-        // ----- Statistik -----
         Ui.PanelBulat kartuStat = new Ui.PanelBulat(new GridLayout(1, 4), Tema.KARTU, Tema.GARIS, 10);
         statistik[0] = new Statistik("Dipindai", "sumber dalam antrean", false);
         statistik[1] = new Statistik("Relevan", "memuat kata kunci", true);
@@ -313,7 +311,6 @@ public class NemuTeksApp extends JFrame {
         atas.add(kiri(kartuStat));
         atas.add(Box.createVerticalStrut(16));
 
-        // ----- Progres -----
         JPanel barisProgres = new JPanel(new BorderLayout());
         barisProgres.setOpaque(false);
         lblStatus = Ui.label("Siap memindai", Tema.SANS_MEDIUM.deriveFont(13.5f), Tema.TINTA_2);
@@ -328,15 +325,13 @@ public class NemuTeksApp extends JFrame {
         atas.add(kiri(progres));
         atas.add(Box.createVerticalStrut(16));
 
-        // ----- Tab -----
-        tab = new Ui.TabGaris("Hasil", "Aktivitas thread", "Laporan .txt");
+        tab = new Ui.TabGaris("Hasil", "Aktivitas thread", "Laporan");
         tab.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         tab.setPendengar(i -> kartuIsi.show(panelIsi, String.valueOf(i)));
         atas.add(kiri(tab));
         atas.add(Box.createVerticalStrut(18));
         utama.add(atas, BorderLayout.NORTH);
 
-        // ----- Isi tab -----
         panelIsi = new JPanel(kartuIsi);
         panelIsi.setOpaque(false);
 
@@ -416,7 +411,6 @@ public class NemuTeksApp extends JFrame {
         return p;
     }
 
-    /** Satu sel statistik: label, angka besar, keterangan. */
     private static class Statistik extends JPanel {
         private final JLabel angka;
         private final boolean garisKiri;
@@ -444,9 +438,6 @@ public class NemuTeksApp extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  ISI TAB HASIL
-    // =====================================================================
     private void tampilkanKeadaanAwal() {
         daftarHasil.removeAll();
 
@@ -507,9 +498,6 @@ public class NemuTeksApp extends JFrame {
         TampilanHasil.isi(daftarHasil, h.kataKunci, h.semua);
     }
 
-    // =====================================================================
-    //  AKSI
-    // =====================================================================
     private void mulaiPindai() {
         final String kunci = fieldKunci.getText().trim();
         final List<String> urls = MesinPemindai.validasiUrl(Arrays.asList(areaUrl.getText().split("\\r?\\n")));
@@ -535,6 +523,7 @@ public class NemuTeksApp extends JFrame {
         tab.pilih(1);
 
         final int total = urls.size();
+        final ReportWriter.Format format = (ReportWriter.Format) pilihanFormat.getSelectedItem();
         final PemindaiListener pendengar = new PemindaiListener() {
             public void onLog(final String pesan) {
                 SwingUtilities.invokeLater(() -> aktivitas.tulisLog("Mesin", pesan));
@@ -562,7 +551,7 @@ public class NemuTeksApp extends JFrame {
         // Thread koordinator: menjalankan mesin & menunggu (wait) di luar EDT
         Thread koordinator = new Thread(() -> {
             try {
-                final MesinPemindai.Hasil h = MesinPemindai.jalankan(kunci, urls, jumlahThread, pendengar);
+                final MesinPemindai.Hasil h = MesinPemindai.jalankan(kunci, urls, jumlahThread, format, pendengar);
                 SwingUtilities.invokeLater(() -> selesai(h));
             } catch (final Exception ex) {
                 SwingUtilities.invokeLater(() -> {
@@ -592,12 +581,8 @@ public class NemuTeksApp extends JFrame {
         tab.setLencana(0, String.valueOf(h.relevan.size()));
 
         tampilkanHasil(h);
-        try {
-            teksLaporan.setText(new String(Files.readAllBytes(h.fileLaporan.toPath()), Charset.forName("UTF-8")));
-            teksLaporan.setCaretPosition(0);
-        } catch (Exception ex) {
-            teksLaporan.setText("Gagal membaca laporan: " + ex.getMessage());
-        }
+        teksLaporan.setText(h.teksLaporan);
+        teksLaporan.setCaretPosition(0);
         lblFileLaporan.setText(h.fileLaporan.getPath());
         lblFileLaporan.setForeground(Tema.TINTA_2);
         for (Ui.Tombol t : new Ui.Tombol[] { tombolBukaLaporan, tombolSalin, tombolFolder, tombolBukaFile }) {
@@ -642,9 +627,6 @@ public class NemuTeksApp extends JFrame {
         galat(" ");
     }
 
-    // =====================================================================
-    //  NAVBAR
-    // =====================================================================
     private JComponent buatNavbar() {
         JPanel nav = new JPanel(new BorderLayout(28, 0)) {
             @Override protected void paintComponent(Graphics g) {
@@ -699,7 +681,6 @@ public class NemuTeksApp extends JFrame {
         }
     }
 
-    /** Tombol status koneksi di kanan navbar: titik hijau/abu + teks. */
     private static class TombolStatus extends JButton {
         private boolean online;
 
@@ -744,9 +725,6 @@ public class NemuTeksApp extends JFrame {
         }
     }
 
-    // =====================================================================
-    //  KOMUNITAS
-    // =====================================================================
     private HalamanKomunitas.Aksi aksiKomunitas() {
         return new HalamanKomunitas.Aksi() {
             public void hubungkan()            { bukaKoneksi(); }
@@ -756,7 +734,6 @@ public class NemuTeksApp extends JFrame {
         };
     }
 
-    /** Pendengar kejadian dari server. Dipanggil dari thread Penerima, jadi semua lewat invokeLater. */
     private KlienKomunitas.Pendengar pendengarKomunitas() {
         return new KlienKomunitas.Pendengar() {
             public void daftar(final List<EntriKomunitas.Ringkas> d) {
@@ -842,11 +819,10 @@ public class NemuTeksApp extends JFrame {
         }
     }
 
-    /** Mengirim hasil pindai terakhir ke server Komunitas. */
     private void bagikanHasil() {
         if (hasilTerakhir == null || hasilTerakhir.relevan.isEmpty()) return;
         if (klien == null || !klien.tersambung()) {
-            bukaKoneksi();                                  // sambungkan dulu, lalu pengguna klik Bagikan lagi
+            bukaKoneksi();                                  
             if (klien == null) return;
         }
         String catatan = Dialog.bagikan(this, hasilTerakhir.kataKunci, hasilTerakhir.relevan.size(), hasilTerakhir.semua.size());
@@ -860,34 +836,59 @@ public class NemuTeksApp extends JFrame {
         e.jumlahThread = hasilTerakhir.jumlahThread;
         e.semua = new ArrayList<HasilScrape>(hasilTerakhir.semua);
         try {
-            e.laporan = new String(Files.readAllBytes(hasilTerakhir.fileLaporan.toPath()), Charset.forName("UTF-8"));
+            e.laporan = hasilTerakhir.teksLaporan;    
         } catch (Exception ex) {
             e.laporan = teksLaporan.getText();
         }
         tombolBagikan.setEnabled(false);
         tombolBagikan.setText("Mengirim…");
-        klien.bagikan(e);                                   // dikirim lewat thread Pengirim, tidak memblokir tampilan
-    }
+        klien.bagikan(e);   
+    }                                
 
-    /** Menyimpan laporan entri Komunitas ke folder output/ laptop ini. */
     private void simpanLaporanKomunitas(EntriKomunitas e) {
+        ReportWriter.Format format = (ReportWriter.Format)
+                JOptionPane.showInputDialog(
+                        this,
+                        "Simpan laporan sebagai:",
+                        "Format laporan",
+                        JOptionPane.QUESTION_MESSAGE,
+                        null,
+                        ReportWriter.Format.values(),
+                        ReportWriter.Format.PDF
+                );
+
+        if (format == null) return;
+
         try {
-            File folder = MesinPemindai.FOLDER_OUTPUT;
-            if (!folder.exists()) folder.mkdirs();
-            File f = nemuteks.ReportWriter.buatFileUnik(folder, "komunitas-" + e.pembagi, new Date(e.waktuBagi));
-            try (java.io.BufferedWriter w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(
-                    new java.io.FileOutputStream(f), Charset.forName("UTF-8")))) {
-                w.write(e.laporan);
-            }
+            File file = ReportWriter.tulisIsi(
+                    e.laporan,
+                    MesinPemindai.FOLDER_OUTPUT,
+                    "komunitas-" + e.pembagi,
+                    new Date(e.waktuBagi),
+                    format
+            );
+
             halamanRiwayat.muatUlang();
-            notifikasi.tampilkan(Notifikasi.Jenis.SUKSES, "Laporan disimpan", f.getPath(), "Buka di Riwayat",
-                    () -> navigasi.pilih(2));
+
+            notifikasi.tampilkan(
+                    Notifikasi.Jenis.SUKSES,
+                    "Laporan disimpan",
+                    file.getPath(),
+                    "Buka di Riwayat",
+                    () -> navigasi.pilih(2)
+            );
+
         } catch (Exception ex) {
-            notifikasi.tampilkan(Notifikasi.Jenis.GALAT, "Gagal menyimpan laporan", ex.getMessage(), null, null);
+            notifikasi.tampilkan(
+                    Notifikasi.Jenis.GALAT,
+                    "Gagal menyimpan laporan",
+                    ex.getMessage(),
+                    null,
+                    null
+            );
         }
     }
 
-    /** Membuat dialog pilih file dengan tampilan asli OS supaya terasa familiar. */
     private JFileChooser buatPemilihFile(File awal) {
         LookAndFeel lama = UIManager.getLookAndFeel();
         JFileChooser fc;
@@ -904,7 +905,6 @@ public class NemuTeksApp extends JFrame {
 
     private File folderTerakhir = new File(System.getProperty("user.home"), "Documents");
 
-    /** Menambahkan file PDF/TXT/HTML dari komputer ke daftar sumber. */
     private void tambahFile() {
         JFileChooser fc = buatPemilihFile(folderTerakhir.isDirectory() ? folderTerakhir
                 : new File(System.getProperty("user.home")));
@@ -931,7 +931,6 @@ public class NemuTeksApp extends JFrame {
         galat(n == 0 ? "Tidak ada file yang bisa ditambahkan." : " ");
     }
 
-    /** File bisa diseret dari File Explorer langsung ke kotak URL. Copy-paste teks tetap berfungsi. */
     private void pasangSeretFile(final JTextArea area) {
         final TransferHandler asli = area.getTransferHandler();
         area.setTransferHandler(new TransferHandler() {
@@ -1006,12 +1005,9 @@ public class NemuTeksApp extends JFrame {
         return c;
     }
 
-    // =====================================================================
-    /** Membuka jendela GUI. Dipanggil dari nemuteks.Main (satu-satunya method main). */
     public static void buka() {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("swing.aatext", "true");
-        // Tema lintas-platform agar warna & bentuk komponen kustom tampil sama di semua OS.
         try {
             UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception ignored) { }

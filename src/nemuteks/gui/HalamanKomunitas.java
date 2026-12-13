@@ -15,13 +15,7 @@ import java.util.*;
 import java.util.List;
 import javax.swing.Timer;
 
-/**
- * Halaman Komunitas: hasil pindai yang dibagikan semua pengguna, pengguna yang online,
- * dan detail setiap entri.
- */
 public class HalamanKomunitas extends JPanel {
-
-    /** Aksi yang dijalankan jendela utama. */
     public interface Aksi {
         void hubungkan();
         void muatUlang();
@@ -53,7 +47,6 @@ public class HalamanKomunitas extends JPanel {
         setOpaque(false);
         setBorder(new EmptyBorder(26, 32, 22, 32));
 
-        // ---------- Kepala ----------
         JPanel kepala = new JPanel(new BorderLayout(20, 0));
         kepala.setOpaque(false);
         JPanel judul = new JPanel();
@@ -85,7 +78,6 @@ public class HalamanKomunitas extends JPanel {
             public void changedUpdate(DocumentEvent e) { gambarDaftar(); }
         });
 
-        // ---------- Isi: offline / daftar / detail ----------
         isi.setOpaque(false);
         isi.add(buatOffline(), "offline");
         isi.add(buatDaftar(), "daftar");
@@ -93,13 +85,10 @@ public class HalamanKomunitas extends JPanel {
         add(isi, BorderLayout.CENTER);
         setTersambung(false, "");
 
-        new Timer(60000, e -> gambarDaftar()).start();   // perbarui "x menit lalu"
+        new Timer(60000, e -> gambarDaftar()).start();   
     }
 
-    // =====================================================================
-    //  API untuk jendela utama (selalu dipanggil di EDT)
-    // =====================================================================
-
+    // API buat jendela utama, dipanggil sm KlienKomunitas
     public void setTersambung(boolean ya, String nama) {
         namaSaya = nama == null ? "" : nama;
         bilahCari.setVisible(ya);
@@ -147,10 +136,6 @@ public class HalamanKomunitas extends JPanel {
         bilahCari.setVisible(true);
         gambarDaftar();
     }
-
-    // =====================================================================
-    //  Tampilan
-    // =====================================================================
 
     private JComponent buatOffline() {
         JPanel luar = new JPanel(new GridBagLayout());
@@ -349,9 +334,6 @@ public class HalamanKomunitas extends JPanel {
         return b;
     }
 
-    // ------------------------------------------------------------------
-
-    /** Kartu satu entri di daftar Komunitas. Diklik untuk membuka detail. */
     private class KartuEntri extends Ui.PanelBulat {
         KartuEntri(final EntriKomunitas.Ringkas r) {
             super(null, Tema.KARTU, Tema.GARIS, 10);
@@ -416,8 +398,6 @@ public class HalamanKomunitas extends JPanel {
             return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
         }
     }
-
-    // ------------------------------------------------------------------
 
     static String waktuRelatif(long t) {
         long detik = (System.currentTimeMillis() - t) / 1000;

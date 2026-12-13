@@ -7,20 +7,6 @@ import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Protokol komunikasi buatan sendiri antara APLIKASI NemuTeks (klien) dan SERVER Komunitas.
- *
- * Setiap pesan dikirim sebagai satu "frame":   [int panjang][byte tipe][isi ...]
- * ditulis dengan DataOutputStream dan dibaca dengan DataInputStream.
- * Teks dikirim sebagai [int panjang byte][byte UTF-8], supaya tidak dibatasi 64 KB.
- *
- * Alur:
- *   Klien  -> Server : HALO (versi, nama)
- *   Server -> Klien  : SAMBUT, lalu DAFTAR (isi Komunitas) dan ONLINE (siapa saja yang tersambung)
- *   Klien  -> Server : MINTA_DAFTAR / MINTA_ENTRI / BAGIKAN / KELUAR
- *   Server -> Klien  : DAFTAR / ENTRI / BAGIKAN_OK / GALAT
- *   Server -> SEMUA  : ENTRI_BARU dan ONLINE  (dikirim server tanpa diminta = notifikasi langsung)
- */
 public final class Protokol {
 
     private Protokol() { }
@@ -29,14 +15,12 @@ public final class Protokol {
     public static final int PORT_BAWAAN = 5050;
     public static final int MAKS_FRAME = 8 * 1024 * 1024;   // 8 MB per pesan
 
-    // ---------- Klien -> Server ----------
     public static final byte HALO         = 1;
     public static final byte MINTA_DAFTAR = 2;
     public static final byte MINTA_ENTRI  = 3;
     public static final byte BAGIKAN      = 4;
     public static final byte KELUAR       = 5;
 
-    // ---------- Server -> Klien ----------
     public static final byte SAMBUT     = 10;
     public static final byte DAFTAR     = 11;
     public static final byte ENTRI      = 12;
@@ -46,12 +30,6 @@ public final class Protokol {
     public static final byte GALAT      = 16;
 
     private static final Charset UTF8 = Charset.forName("UTF-8");
-
-    // ------------------------------------------------------------------
-    //  Frame
-    // ------------------------------------------------------------------
-
-    /** Penyusun isi satu frame di memori sebelum dikirim. */
     public static class Frame {
         private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         public final DataOutputStream out = new DataOutputStream(buffer);
@@ -85,15 +63,10 @@ public final class Protokol {
         return new DataInputStream(new ByteArrayInputStream(frame));
     }
 
-    /** Frame berisi satu pesan teks, mis. GALAT. */
     public static byte[] frameTeks(byte tipe, String pesan) {
         try { return new Frame(tipe).teks(pesan).selesai(); }
         catch (IOException e) { throw new IllegalStateException(e); }
     }
-
-    // ------------------------------------------------------------------
-    //  Teks
-    // ------------------------------------------------------------------
 
     public static void tulisTeks(DataOutputStream out, String s) throws IOException {
         if (s == null) { out.writeInt(-1); return; }
@@ -110,11 +83,7 @@ public final class Protokol {
         in.readFully(b);
         return new String(b, UTF8);
     }
-
-    // ------------------------------------------------------------------
-    //  Hasil per sumber (tanpa teks lengkap, cukup ukurannya)
-    // ------------------------------------------------------------------
-
+    
     public static void tulisHasil(DataOutputStream out, HasilScrape h) throws IOException {
         tulisTeks(out, h.getUrl());
         tulisTeks(out, h.getJudul());
@@ -145,10 +114,6 @@ public final class Protokol {
         h.setLokal(in.readBoolean());
         return h;
     }
-
-    // ------------------------------------------------------------------
-    //  Entri Komunitas (lengkap & ringkas)
-    // ------------------------------------------------------------------
 
     public static void tulisEntri(DataOutputStream out, EntriKomunitas e) throws IOException {
         out.writeInt(e.id);

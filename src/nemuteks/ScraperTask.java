@@ -5,18 +5,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 
-/**
- * Tugas yang dijalankan oleh SATU thread untuk SATU sumber (PRODUCER).
- * Sumber bisa berupa URL (diunduh lewat Socket) atau file di komputer (dibaca lewat FileInputStream).
- *
- * Alur: ambil isi -> ubah jadi teks (HTML/PDF/TXT)
- *       -> hitung kata kunci -> buat cuplikan & ringkasan
- *       -> setor hasil ke PenampungHasil (objek bersama yang synchronized).
- *
- * Catatan: thread ini TIDAK memegang lock apa pun selama mengunduh/memproses.
- * Lock hanya dipakai sebentar saat setor() dan log(), jadi thread lain tidak
- * tertahan lama.
- */
 public class ScraperTask implements Runnable {
 
     private static final int PANJANG_CUPLIKAN = 60;
@@ -24,11 +12,10 @@ public class ScraperTask implements Runnable {
     private final String url;
     private final String kataKunci;
     private final PenampungHasil penampung;
-    private final long jedaAwalMs;   // jeda sebelum mulai, agar tidak menyerbu situs yang sama bersamaan
-    private final byte[] dataUnggahan; // isi file yang dikirim klien lewat socket (mode server), boleh null
-    private final boolean modeServer;  // di server, file di disk server TIDAK boleh dibaca atas permintaan klien
-
-    private static final int MAKS_PERCOBAAN = 3;            // 1 percobaan awal + 2 kali coba ulang
+    private final long jedaAwalMs;   
+    private final byte[] dataUnggahan; 
+    private final boolean modeServer;  
+    private static final int MAKS_PERCOBAAN = 3;            
     private static final long[] JEDA_ULANG_MS = { 2000, 5000 };
 
     public ScraperTask(String url, String kataKunci, PenampungHasil penampung) {
@@ -49,11 +36,6 @@ public class ScraperTask implements Runnable {
         this.modeServer = modeServer;
     }
 
-    /**
-     * Mengunduh dengan coba ulang otomatis untuk gangguan SEMENTARA
-     * (waktu habis, koneksi terputus, server sibuk 5xx/429).
-     * Error permanen (404, 403, domain salah) tidak diulang.
-     */
     private HttpSocketClient.Unduhan ambilDenganCobaUlang(String alamat, String thread) throws Exception {
         for (int percobaan = 1; ; percobaan++) {
             try {
@@ -71,7 +53,7 @@ public class ScraperTask implements Runnable {
     static boolean gangguanSementara(Exception e) {
         String m = e.getMessage() == null ? "" : e.getMessage();
         return e instanceof java.net.SocketTimeoutException
-            || e instanceof java.net.SocketException            // koneksi terputus/di-reset
+            || e instanceof java.net.SocketException            
             || (e instanceof java.io.IOException && m.contains("tidak mengirim respons"))
             || m.matches("HTTP (5\\d\\d|429|408)");
     }
@@ -90,15 +72,12 @@ public class ScraperTask implements Runnable {
             String contentType = "";
             String urlAkhir = null;
             if (dataUnggahan != null) {
-                // ---- File yang sudah dikirim klien lewat socket (mode server) ----
                 hasil.setLokal(true);
                 data = dataUnggahan;
             } else if (MesinPemindai.isLokal(url) && modeServer) {
-                // Keamanan: klien tidak boleh menyuruh server membaca file di disk server
                 hasil.setLokal(true);
                 throw new Exception("File tidak ditemukan di laptop klien, jadi tidak ikut terkirim");
             } else if (MesinPemindai.isLokal(url)) {
-                // ---- File di komputer: dibaca dengan buffered stream ----
                 hasil.setLokal(true);
                 File f = new File(url);
                 if (!f.isFile()) throw new java.io.FileNotFoundException(url);
@@ -106,8 +85,6 @@ public class ScraperTask implements Runnable {
                     data = HttpSocketClient.bacaSemua(in);
                 }
             } else {
-                // ---- URL: diunduh lewat Socket ----
-                // Link penampil jurnal OJS (.../article/view/..) langsung diarahkan ke file PDF-nya
                 HttpSocketClient.Unduhan u = ambilDenganCobaUlang(PembacaDokumen.keLinkUnduhan(url), thread);
                 data = u.data;
                 contentType = u.contentType;
@@ -116,7 +93,6 @@ public class ScraperTask implements Runnable {
 
             PembacaDokumen.Dokumen dok = PembacaDokumen.baca(data, contentType, url);
 
-            // Halaman jurnal yang hanya berisi penampil/abstrak: ikuti link PDF aslinya (1 kali)
             if ("HTML".equals(dok.jenis) && dok.linkPdf != null && urlAkhir != null) {
                 try {
                     String alamatPdf = new java.net.URL(new java.net.URL(urlAkhir), dok.linkPdf).toString();
@@ -127,7 +103,7 @@ public class ScraperTask implements Runnable {
                         dok = dokPdf;
                     }
                 } catch (Exception gagalPdf) {
-                    // tetap pakai teks halaman HTML-nya
+                    
                 }
             }
             hasil.setJenis(dok.jenis);
@@ -144,16 +120,14 @@ public class ScraperTask implements Runnable {
                 hasil.setCuplikan(buatCuplikan(teks, kataKunci));
                 hasil.setRingkasan(Summarizer.buatRingkasan(teks, hasil.getMetaDeskripsi(), kataKunci));
             }
-        } catch (Throwable e) {   // Throwable: termasuk Error dari library, agar thread tidak mati diam-diam
+        } catch (Throwable e) {   
             hasil.setError(pesanRamah(e));
         } finally {
             hasil.setDurasiMs(System.currentTimeMillis() - mulai);
-            // Selalu setor (meski gagal) agar main tidak menunggu selamanya
             penampung.setor(hasil);
         }
     }
 
-    /** Mengubah exception menjadi pesan yang mudah dipahami. */
     static String pesanRamah(Throwable e) {
         String m = e.getMessage() == null ? "" : e.getMessage();
         if (e instanceof NoClassDefFoundError)            return "Library di folder lib/ tidak lengkap";
@@ -181,12 +155,10 @@ public class ScraperTask implements Runnable {
         return e.getClass().getSimpleName() + ": " + m;
     }
 
-    /** Menghitung kemunculan kata kunci sebagai kata utuh (lihat PencariKata). */
     static int hitungKemunculan(String teks, String kunci) {
         return PencariKata.hitung(teks, kunci);
     }
 
-    /** Mengambil potongan teks di sekitar kemunculan pertama kata kunci. */
     static String buatCuplikan(String teks, String kunci) {
         String t = teks.replace('\n', ' ');
         java.util.regex.Matcher m = PencariKata.pola(kunci).matcher(t);

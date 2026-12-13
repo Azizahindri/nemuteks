@@ -8,18 +8,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Sisi APLIKASI (klien) untuk tersambung ke Server Komunitas.
- *
- * Alur thread di klien:
- *  - Thread "Penerima"  : terus membaca pesan dari server (termasuk notifikasi yang datang
- *                         tanpa diminta) lalu meneruskannya ke Pendengar.
- *  - Thread "Pengirim"  : satu-satunya yang menulis ke socket. Permintaan dari tampilan
- *                         dimasukkan ke sini, jadi tampilan tidak pernah macet menunggu jaringan.
- */
 public class KlienKomunitas implements Closeable {
 
-    /** Kejadian dari server. Dipanggil dari thread Penerima (GUI wajib memakai invokeLater). */
     public interface Pendengar {
         void daftar(List<EntriKomunitas.Ringkas> daftar);
         void entri(EntriKomunitas entri);
@@ -59,10 +49,6 @@ public class KlienKomunitas implements Closeable {
         });
     }
 
-    /**
-     * Menyambung ke server, mengirim HALO, menunggu SAMBUT, lalu menyalakan thread Penerima.
-     * Dipanggil dari thread latar (bukan dari tampilan), karena bisa menunggu beberapa detik.
-     */
     public static KlienKomunitas sambung(String host, int port, String nama, Pendengar pendengar) throws IOException {
         Socket socket = new Socket();
         try {
@@ -124,11 +110,7 @@ public class KlienKomunitas implements Closeable {
         penerima.setDaemon(true);
         penerima.start();
     }
-
-    // ------------------------------------------------------------------
-    //  Permintaan ke server (dikirim lewat thread Pengirim)
-    // ------------------------------------------------------------------
-
+    
     public void mintaDaftar()      { kirim(Protokol.MINTA_DAFTAR, null, 0); }
     public void mintaEntri(int id) { kirim(Protokol.MINTA_ENTRI, null, id); }
 
@@ -162,7 +144,6 @@ public class KlienKomunitas implements Closeable {
         return !ditutup && !socket.isClosed() && !pengirim.isShutdown();
     }
 
-    /** Pamit ke server lalu menutup koneksi. */
     @Override
     public void close() {
         if (ditutup) return;

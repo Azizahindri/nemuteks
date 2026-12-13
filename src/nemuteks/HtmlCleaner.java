@@ -3,10 +3,6 @@ package nemuteks;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Membersihkan HTML mentah menjadi teks biasa,
- * serta mengambil judul halaman dan meta description.
- */
 public class HtmlCleaner {
 
     private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.DOTALL;
@@ -16,11 +12,11 @@ public class HtmlCleaner {
             "<meta[^>]+(?:name|property)\\s*=\\s*[\"'](?:description|og:description)[\"'][^>]*>", FLAGS);
     private static final Pattern CONTENT_ATTR = Pattern.compile("content\\s*=\\s*[\"']([^\"']*)[\"']", FLAGS);
 
-    // Bagian yang tidak berisi teks bacaan
+    // bagian yang tidak berisi teks bacaan
     private static final Pattern BLOK_BUANG = Pattern.compile(
             "<(script|style|noscript|head|svg|nav|footer|header|form|iframe)\\b[^>]*>.*?</\\1>", FLAGS);
     private static final Pattern KOMENTAR = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
-    // Tag penutup blok -> jadi pemisah baris supaya kalimat tidak menempel
+    // tag penutup blok -> jadi pemisah baris supaya kalimat tidak menempel
     private static final Pattern TAG_BLOK = Pattern.compile(
             "</?(p|div|br|li|ul|ol|h[1-6]|tr|td|th|table|section|article|blockquote)[^>]*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern TAG_LAIN = Pattern.compile("<[^>]+>");
@@ -39,7 +35,7 @@ public class HtmlCleaner {
         return "";
     }
 
-    /** Mengubah HTML menjadi teks bersih (tanpa tag), baris per baris. */
+    // Mengubah HTML menjadi teks bersih (tanpa tag)
     public static String bersihkan(String html) {
         String s = KOMENTAR.matcher(html).replaceAll(" ");
         s = BLOK_BUANG.matcher(s).replaceAll(" ");
