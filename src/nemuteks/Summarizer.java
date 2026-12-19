@@ -20,18 +20,15 @@ public class Summarizer {
 
     public static String buatRingkasan(String teks, String metaDeskripsi, String kataKunci) {
 
-        // pertama, meta description yang relevan
         if (metaDeskripsi.length() >= 50 && PencariKata.ada(metaDeskripsi, kataKunci)) {
             return potong(metaDeskripsi);
         }
 
-        // kedua, pecah menjadi kalimat
         List<String> kalimat = pecahKalimat(teks);
         if (kalimat.isEmpty()) {
             return metaDeskripsi.isEmpty() ? "(Teks halaman terlalu pendek untuk diringkas)" : potong(metaDeskripsi);
         }
 
-        // ketiga, frekuensi kata penting
         Map<String, Integer> frek = new HashMap<String, Integer>();
         for (String k : kalimat) {
             for (String kata : tokenisasi(k)) {
@@ -40,7 +37,6 @@ public class Summarizer {
             }
         }
 
-        // keempat, skor tiap kalimat
         final double[] skor = new double[kalimat.size()];
         for (int i = 0; i < kalimat.size(); i++) {
             String k = kalimat.get(i);
@@ -55,7 +51,6 @@ public class Summarizer {
             skor[i] = s;
         }
 
-        // kelima, ambil kalimat terbaik, urutkan kembali sesuai posisi asli
         List<Integer> indeks = new ArrayList<Integer>();
         for (int i = 0; i < kalimat.size(); i++) indeks.add(i);
         Collections.sort(indeks, new Comparator<Integer>() {

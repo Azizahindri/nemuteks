@@ -29,7 +29,7 @@ public class KlienKomunitas implements Closeable {
     public final String host;
     public final int port;
     public final int idSesi;
-    public final String nama;        // nama yang dipakai server (bisa berbeda bila nama sudah dipakai)
+    public final String nama;        
     public final int jumlahEntri;
 
     private KlienKomunitas(Socket socket, DataInputStream in, DataOutputStream out, String host, int port,
@@ -52,7 +52,7 @@ public class KlienKomunitas implements Closeable {
     public static KlienKomunitas sambung(String host, int port, String nama, Pendengar pendengar) throws IOException {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(host, port), 6000);   // ---- SOCKET ke server ----
+            socket.connect(new InetSocketAddress(host, port), 6000);  
             socket.setSoTimeout(8000);
             DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
@@ -67,7 +67,7 @@ public class KlienKomunitas implements Closeable {
             String namaDipakai = Protokol.bacaTeks(d);
             int jumlahEntri = d.readInt();
 
-            socket.setSoTimeout(0);   // setelah tersambung, menunggu notifikasi tanpa batas waktu
+            socket.setSoTimeout(0);   
             KlienKomunitas k = new KlienKomunitas(socket, in, out, host, port, idSesi, namaDipakai, jumlahEntri);
             k.mulaiPenerima(pendengar);
             return k;
@@ -97,13 +97,13 @@ public class KlienKomunitas implements Closeable {
                         case Protokol.ONLINE:     p.online(Protokol.bacaDaftarNama(d)); break;
                         case Protokol.BAGIKAN_OK: p.dibagikan(d.readInt()); break;
                         case Protokol.GALAT:      p.galat(Protokol.bacaTeks(d)); break;
-                        default: break;   // pesan dari versi server yang lebih baru: abaikan
+                        default: break;   
                     }
                 }
             } catch (IOException e) {
                 if (ditutup) alasan = null;
             } finally {
-                if (alasan != null && !ditutup) p.terputus(alasan);   // tidak dilaporkan bila kita sendiri yang menutup
+                if (alasan != null && !ditutup) p.terputus(alasan);   
                 pengirim.shutdownNow();
             }
         }, "Penerima");
@@ -136,7 +136,7 @@ public class KlienKomunitas implements Closeable {
     private void jalankan(final Tugas t) {
         if (ditutup || pengirim.isShutdown()) return;
         pengirim.execute(() -> {
-            try { t.lakukan(); } catch (IOException ignored) { /* Penerima akan melaporkan terputus */ }
+            try { t.lakukan(); } catch (IOException ignored) {  }
         });
     }
 

@@ -3,7 +3,6 @@ package nemuteks;
 import java.util.ArrayList;
 import java.util.List;
 
-// satu satunya obj bersama
 public class PenampungHasil {
 
     private final List<HasilScrape> daftarHasil = new ArrayList<HasilScrape>();

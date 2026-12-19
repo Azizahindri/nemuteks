@@ -15,7 +15,7 @@ public class HttpSocketClient {
     private static final int TIMEOUT_SAMBUNG_MS = 15000; 
     private static final int TIMEOUT_BACA_MS = 45000;     
     private static final int MAKS_REDIRECT = 6;
-    private static final int MAKS_UKURAN = 40 * 1024 * 1024; // 40 MB
+    private static final int MAKS_UKURAN = 40 * 1024 * 1024; 
 
     private static final Pattern META_REFRESH = Pattern.compile(
             "<meta[^>]+http-equiv\\s*=\\s*[\"']?refresh[\"']?[^>]*content\\s*=\\s*[\"'][^\"']*url\\s*=\\s*([^\"'>]+)",
@@ -68,7 +68,6 @@ public class HttpSocketClient {
         int port = url.getPort() != -1 ? url.getPort() : (https ? 443 : 80);
         String path = url.getFile().isEmpty() ? "/" : url.getFile();
 
-        // buka socket
         Socket socket = new Socket();
         socket.connect(new InetSocketAddress(host, port), TIMEOUT_SAMBUNG_MS);
         socket.setSoTimeout(TIMEOUT_BACA_MS);
@@ -78,7 +77,6 @@ public class HttpSocketClient {
         }
 
         try {
-            // kirim req lewat output stream
             BufferedWriter out = new BufferedWriter(
                     new OutputStreamWriter(socket.getOutputStream(), "ISO-8859-1"));
             out.write("GET " + path + " HTTP/1.1\r\n");
@@ -90,10 +88,9 @@ public class HttpSocketClient {
             out.write("\r\n");
             out.flush();
 
-            // baca header input stream
             BufferedInputStream in = new BufferedInputStream(socket.getInputStream(), 8192);
             Respons r = new Respons();
-            String barisStatus = bacaBaris(in);             // contoh: "HTTP/1.1 200 OK"
+            String barisStatus = bacaBaris(in);             
             if (barisStatus == null) throw new IOException("Server tidak mengirim respons");
             String[] bagian = barisStatus.split(" ");
             r.status = Integer.parseInt(bagian[1]);
@@ -108,7 +105,6 @@ public class HttpSocketClient {
             }
             if (r.status >= 300 && r.status < 400) return r; 
 
-            // baca body input stream
             if ("chunked".equalsIgnoreCase(r.header.get("transfer-encoding"))) {
                 r.body = decodeChunked(in);
             } else {

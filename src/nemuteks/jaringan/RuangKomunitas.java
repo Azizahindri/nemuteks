@@ -6,11 +6,11 @@ import java.util.concurrent.BlockingQueue;
 
 public class RuangKomunitas {
 
-    // Data satu pengguna yang sedang tersambung. 
+    
     public static class Sesi {
         public final int id;
         public final String nama;
-        final BlockingQueue<byte[]> antrean;   // pesan yang menunggu dikirim ke pengguna ini
+        final BlockingQueue<byte[]> antrean;   
 
         Sesi(int id, String nama, BlockingQueue<byte[]> antrean) {
             this.id = id;

@@ -45,7 +45,6 @@ public final class Dialog {
         }
     }
 
-    // menampilkan dialog d EDT, tapi nunggu jaringan di thread terpisah supaya UI nd macet
     public static void hubungkan(JFrame induk, final Pengaturan p, final KlienKomunitas.Pendengar pendengar,
                                  final Consumer<KlienKomunitas> berhasil) {
         final JDialog d = buatDialog(induk, "Hubungkan ke Komunitas");
@@ -105,7 +104,7 @@ public final class Dialog {
             ok.setText("Menghubungkan…");
             status.setForeground(Tema.REDUP);
             status.setText("Menghubungi " + host + ":" + port + " …");
-            new Thread(() -> {                                  // jangan menunggu jaringan di EDT
+            new Thread(() -> {                                 
                 try {
                     final KlienKomunitas k = KlienKomunitas.sambung(host, port, nama, pendengar);
                     SwingUtilities.invokeLater(() -> {
@@ -128,7 +127,6 @@ public final class Dialog {
         tampilkan(d, isi, ok, 460);
     }
 
-    // Dialog buat pengguna yang udah tersambung, isinya info koneksi dan tombol Putuskan. 
     public static void infoKoneksi(JFrame induk, KlienKomunitas k, int jumlahOnline, final Runnable putuskan) {
         final JDialog d = buatDialog(induk, "Koneksi Komunitas");
         JPanel isi = isiDialog();
@@ -145,7 +143,6 @@ public final class Dialog {
         tampilkan(d, isi, tutup, 400);
     }
 
-    // mengembalikan catatan yang diisi (boleh kosong), atau null kalo dibatalin. 
     public static String bagikan(JFrame induk, String kataKunci, int relevan, int total) {
         final JDialog d = buatDialog(induk, "Bagikan ke Komunitas");
         JPanel isi = isiDialog();
@@ -185,7 +182,6 @@ public final class Dialog {
         return hasil[0];
     }
 
-    // helper
     static String pesanKoneksi(IOException ex, String host, int port) {
         if (ex instanceof java.net.ConnectException)
             return "Server tidak ditemukan di " + host + ":" + port + ". Pastikan run-server.bat sudah berjalan.";

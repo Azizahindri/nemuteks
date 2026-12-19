@@ -19,12 +19,12 @@ public class PembacaDokumen {
             Pattern.CASE_INSENSITIVE);
 
     public static class Dokumen {
-        public String jenis = "HTML";     // HTML, PDF, TXT
+        public String jenis = "HTML";     
         public String judul = "";
         public String meta = "";
         public String teks = "";
-        public int halaman = 0;           // khusus PDF
-        public String linkPdf = null;     // khusus HTML
+        public int halaman = 0;           
+        public String linkPdf = null;    
     }
 
     private static final Pattern CITATION_PDF = Pattern.compile(
@@ -126,7 +126,7 @@ public class PembacaDokumen {
 
     static String rapikanTeksPdf(String s) {
         s = s.replace("\r", "").replace('\u00A0', ' ');
-        s = s.replaceAll("(\\p{L})-\\n(\\p{Ll})", "$1$2");      // "kecer-\ndasan" -> "kecerdasan"
+        s = s.replaceAll("(\\p{L})-\\n(\\p{Ll})", "$1$2");      
 
         List<Integer> panjang = new ArrayList<Integer>();
         for (String b : s.split("\n")) {
@@ -222,7 +222,6 @@ public class PembacaDokumen {
                 && !k.endsWith(".pdf") && !k.equals("untitled");
     }
 
-    // nanganin judul cadangan: baris awal yang wajar, atau nama file
     private static String judulDariIsi(String teks, String namaSumber) {
         String[] baris = teks.split("\n");
         for (int i = 0; i < Math.min(baris.length, 15); i++) {

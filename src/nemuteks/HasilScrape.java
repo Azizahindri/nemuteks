@@ -10,11 +10,11 @@ public class HasilScrape {
     private String ringkasan = "";
     private String namaThread = "";
     private long durasiMs = 0;
-    private String error = null; // terisi jika URL gagal diakses
-    private String jenis = "HTML";  // HTML, PDF, TXT
-    private int halaman = 0;        // jumlah halaman (khusus PDF)
-    private boolean lokal = false;  // true jika sumbernya file di komputer
-    private int ukuranTeks = -1;    // dipakai di sisi klien, karena teks lengkap tidak ikut dikirim server
+    private String error = null; 
+    private String jenis = "HTML";  
+    private int halaman = 0;        
+    private boolean lokal = false;  
+    private int ukuranTeks = -1;    
 
     public HasilScrape(String url) {
         this.url = url;

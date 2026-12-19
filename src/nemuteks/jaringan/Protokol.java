@@ -13,7 +13,7 @@ public final class Protokol {
 
     public static final String VERSI = "NEMUTEKS-KOMUNITAS/1";
     public static final int PORT_BAWAAN = 5050;
-    public static final int MAKS_FRAME = 8 * 1024 * 1024;   // 8 MB per pesan
+    public static final int MAKS_FRAME = 8 * 1024 * 1024;   
 
     public static final byte HALO         = 1;
     public static final byte MINTA_DAFTAR = 2;

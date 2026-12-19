@@ -7,9 +7,9 @@ import java.util.List;
 
 public class EntriKomunitas {
 
-    public int id;                     // diberikan server
-    public String pembagi = "";        // nama pengguna yang membagikan (diisi server)
-    public long waktuBagi;             // diisi server
+    public int id;                     
+    public String pembagi = "";       
+    public long waktuBagi;             
     public String kataKunci = "";
     public String catatan = "";
     public long waktuPindai;
